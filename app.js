@@ -184,6 +184,7 @@
       <footer class="foot">
         <p>인물 ${P.length} · 개념 ${Object.keys(C).length} · 원전 읽기 ${P.filter(p => p.deep).length}명</p>
         <p>초상은 위키미디어 공용의 자유 이용 이미지를 도감 톤으로 바꾼 것이에요 · <button data-act="credits">사진 출처</button></p>
+<button type="button" class="daily-export" style="display:block;margin:24px auto;padding:12px 20px;border:1px solid currentColor;border-radius:24px;color:inherit;background:transparent;font-size:14px">기록 내보내기</button>
       </footer>`;
     renderList();
     updateInstall();
@@ -681,3 +682,26 @@
     addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   }
 })();
+
+// The export runs inside the installed app so it can read its own local records.
+document.addEventListener('click', async event => {
+  if (!event.target.closest('.daily-export')) return;
+  try {
+    const data = {};
+    for (const key of ["tc.fav", "tc.recent"]) data[key] = JSON.parse(localStorage.getItem(key) || '[]');
+    if (!Object.values(data).some(list => list.length)) {
+      alert('아직 내보낼 기록이 없어요.');
+      return;
+    }
+    const file = new File([JSON.stringify({format:'daily-records-1', data})], 'records-thought.json', {type:'application/json'});
+    if (navigator.canShare?.({files:[file]})) {
+      try { await navigator.share({files:[file]}); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const link = document.createElement('a');
+    link.download = file.name;
+    link.href = URL.createObjectURL(file);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  } catch { alert('기록을 읽지 못했어요. 앱을 삭제하지 말고 저장 공간을 확인해 주세요.'); }
+});
