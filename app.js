@@ -152,7 +152,9 @@
     home.innerHTML = `
       <header class="masthead">
         <button class="icon-btn set-btn" data-act="settings" aria-label="화면 설정">${I.type}</button>
-        <p class="over">철학 · 심리학 인물 도감</p>
+        <svg class="art" viewBox="0 0 155 43" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M5 35l24-20 25 10L80 7l13 29 29-17 25 14" stroke="currentColor" opacity=".6"/>
+<g fill="currentColor"><circle cx="5" cy="35" r="2"/><circle cx="29" cy="15" r="3"/><circle cx="54" cy="25" r="1.8"/><circle cx="93" cy="36" r="2.8"/><circle cx="122" cy="19" r="2"/><circle cx="147" cy="33" r="2"/>
+<path d="M80 0l2 6 6 1-6 2-2 6-2-6-6-2 6-1z"/></g></svg><p class="over">철학 · 심리학 인물 도감</p>
         <h1>생각의 별자리</h1>
         <div class="orn"><span>思</span></div>
         <p class="sub">${P.length}명의 생각을 한 사람씩 펼쳐 보는 책</p>
