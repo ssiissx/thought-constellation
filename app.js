@@ -137,6 +137,8 @@
     const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
     return P[(day * 61) % P.length]; // 61은 149와 서로소라 매일 다른 시대의 사람이 나온다
   }
+  const savedRecent = store.get('recent', []);
+  let recent = Array.isArray(savedRecent) ? savedRecent.filter(id => P.some(p => p.id === id)).slice(0, 12) : [];
   function quickHtml() {
     const last = byId[store.get('last', '')];
     return `<button data-act="random">${I.dice}<span>아무나 펼치기</span></button>
@@ -144,7 +146,7 @@
   }
   function renderHome() {
     const t = todayPick();
-    const counts = { all: P.length, west: 0, east: 0, psy: 0 };
+    const counts = { recent: recent.length, all: P.length, west: 0, east: 0, psy: 0 };
     P.forEach(p => counts[p.f]++);
     const chip = (key, label, color) => `<button class="chip" data-filter="${key}" aria-pressed="${state.filter === key}">${color ? `<span class="dot" style="--c:var(--${color})"></span>` : ''}${label}<span class="n">${key === 'fav' ? favs.size : counts[key]}</span></button>`;
     home.innerHTML = `
@@ -173,7 +175,7 @@
           <button class="clear" data-act="clear" aria-label="검색어 지우기" ${state.q ? '' : 'hidden'}>${I.close}</button>
         </label>
         <div class="chips" role="group" aria-label="분야">
-          ${chip('all', '전체')}${chip('west', '서양 철학', 'west')}${chip('east', '동양 철학', 'east')}${chip('psy', '심리학', 'psy')}${chip('fav', '갈피')}
+          ${chip('all', '전체')}${chip('west', '서양 철학', 'west')}${chip('east', '동양 철학', 'east')}${chip('psy', '심리학', 'psy')}${chip('fav', '갈피')}${chip('recent', '최근 본 인물')}
         </div>
       </div>
       <div class="list"></div>
@@ -193,7 +195,7 @@
 
   function renderList() {
     const list = $('.list', home);
-    const inPool = p => state.filter === 'all' || (state.filter === 'fav' ? favs.has(p.id) : p.f === state.filter);
+    const inPool = p => state.filter === 'recent' ? recent.includes(p.id) : state.filter === 'all' || (state.filter === 'fav' ? favs.has(p.id) : p.f === state.filter);
     const q = state.q.trim();
     if (q) {
       const { people, concepts } = search(q);
@@ -202,6 +204,13 @@
         + (concepts.length ? `<div class="period"><h2>개념</h2><span class="count">${concepts.length}개</span></div>${concepts.map(([id, c]) =>
           `<button class="crow" data-concept="${id}"><span class="nm">${esc(c.name)}</span>${c.en ? `<span class="en">${esc(c.en)}</span>` : ''}<span class="one">${esc(c.one)}</span></button>`).join('')}` : '')
         || `<p class="empty"><span class="big">찾는 이름이 없어요</span>다른 낱말이나 초성(예: ㅍㄹㅇㅌ)으로 찾아보세요.</p>`;
+      return;
+    }
+    if (state.filter === 'recent') {
+      list.innerHTML = recent.length
+        ? '<div class="period"><h2>최근 본 순서</h2><button data-act="eraseRecent">기록 지우기</button></div>' +
+          recent.map(id => row(byId[id])).join('')
+        : '<p class="empty">최근에 펼친 인물이 최대 12명까지 여기에 남아요.</p>';
       return;
     }
     const pool = P.filter(inPool);
@@ -388,7 +397,11 @@
       person.innerHTML = '';
       home.hidden = false;
       if (!home.firstChild) renderHome();
-      else $('.quick', home).innerHTML = quickHtml();
+      else {
+        $('.quick', home).innerHTML = quickHtml();
+        $('[data-filter="recent"] .n', home).textContent = recent.length;
+        if (state.filter === 'recent') renderList();
+      }
       home.classList.remove('view-in'); void home.offsetWidth; home.classList.add('view-in');
       view = 'home';
       document.title = '생각의 별자리';
@@ -412,6 +425,8 @@
     view = 'person';
     scrollTo(0, 0);
     setupPerson(page);
+    recent = [id, ...recent.filter(x => x !== id)].slice(0, 12);
+    store.set('recent', recent);
     store.set('last', id);
     document.title = `${p.name} — 생각의 별자리`;
     if (!store.get('hinted', false)) { store.set('hinted', true); setTimeout(() => toast('좌우로 밀면 앞뒤 인물로 넘어가요'), 1400); }
@@ -640,6 +655,11 @@
     else if (act === 'install' && installEvt) {
       installEvt.prompt();
       installEvt.userChoice.finally(() => { installEvt = null; updateInstall(); closeSheet(); });
+    } else if (act === 'eraseRecent' && confirm('최근 본 인물과 이어 보기 기록을 지울까요? 갈피는 유지됩니다.')) {
+      recent = [];
+      store.set('recent', []);
+      store.set('last', '');
+      renderHome();
     } else if (act === 'noinstall') { store.set('noInstall', true); updateInstall(); }
   });
 
